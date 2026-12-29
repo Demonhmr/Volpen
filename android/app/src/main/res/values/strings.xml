@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Название под иконкой. Сменится имя игры — поменять здесь -->
+    <string name="app_name">Волпень</string>
+    <string name="share_card">Поделиться картой</string>
+    <string name="share_invite">Пригласить друга</string>
+    <string name="no_app">Не нашлось приложения, чтобы открыть ссылку</string>
+    <string name="press_back_again">Нажмите «Назад» ещё раз, чтобы выйти</string>
+    <string name="doc_back">← Назад в игру</string>
+    <string name="pay_in_browser">Открываем оплату в браузере. После оплаты вернитесь в игру — она проверит счёт</string>
+</resources>

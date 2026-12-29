@@ -1,0 +1,14 @@
+node_modules/
+build/
+.gradle/
+.idea/
+local.properties
+*.jks
+*.keystore
+keystore.properties
+keystore/
+.env
+.env.*
+*secret*
+rk_secrets*
+*.log

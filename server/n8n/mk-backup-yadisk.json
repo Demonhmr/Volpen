@@ -1,0 +1,258 @@
+{
+  "name": "MK · Бэкап на Яндекс Диск",
+  "nodes": [
+    {
+      "id": "b1",
+      "name": "Каждый день 03:45",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "45 3 * * *"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "b0",
+      "name": "Запуск вручную",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        200
+      ],
+      "parameters": {
+        "inputSource": "passthrough"
+      }
+    },
+    {
+      "id": "b2",
+      "name": "Файлы бэкапа за сегодня",
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1,
+      "position": [
+        220,
+        0
+      ],
+      "alwaysOutputData": true,
+      "parameters": {
+        "operation": "read",
+        "fileSelector": "=/home/node/.n8n-files/backups/*_{{ $now.setZone('Europe/Moscow').toFormat('yyyy-MM-dd') }}_*",
+        "options": {
+          "dataPropertyName": "data"
+        }
+      }
+    },
+    {
+      "id": "b3",
+      "name": "Комплект на месте?",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        0
+      ],
+      "parameters": {
+        "jsCode": "// Нужен полный комплект за сегодня: дамп базы, данные n8n, файл настроек. Нет — ошибка (придёт письмо).\nconst files = $input.all().filter(i => i.binary && i.binary.data);\nconst names = files.map(i => i.binary.data.fileName);\nconst need = ['db_', 'n8n_', 'volpen.env_'];\nconst missing = need.filter(p => !names.some(n => n.startsWith(p) && !n.endsWith('.part')));\nif (missing.length) throw new Error('Бэкап за сегодня неполный, нет: ' + missing.join(', ') + '. Найдено: ' + (names.join(', ') || 'ничего') + '. Проверьте /root/backups/volpen/backup.log');\nreturn files.filter(i => !i.binary.data.fileName.endsWith('.part'));"
+      }
+    },
+    {
+      "id": "b4",
+      "name": "Загрузить на Диск",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        660,
+        0
+      ],
+      "parameters": {
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBasicAuth",
+        "method": "PUT",
+        "url": "=https://webdav.yandex.ru/%D0%9C%D0%9E%D0%AF/volpen/{{ $binary.data.fileName }}",
+        "sendBody": true,
+        "contentType": "binaryData",
+        "inputDataFieldName": "data",
+        "options": {
+          "timeout": 1800000
+        }
+      }
+    },
+    {
+      "id": "b5",
+      "name": "Есть на Диске?",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        880,
+        0
+      ],
+      "parameters": {
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBasicAuth",
+        "method": "HEAD",
+        "url": "=https://webdav.yandex.ru/%D0%9C%D0%9E%D0%AF/volpen/{{ $('Комплект на месте?').item.binary.data.fileName }}",
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "b6",
+      "name": "Проверка",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1100,
+        0
+      ],
+      "parameters": {
+        "jsCode": "// После загрузки файл должен быть на Диске и не пустым\nconst out = [];\nfor (const it of $input.all()) {\n  const h = it.json.headers || {};\n  const len = Number(h['content-length'] || 0);\n  if (it.json.statusCode !== 200 || !(len > 0)) throw new Error('Файл не появился на Диске: ' + JSON.stringify({ status: it.json.statusCode, len }));\n  out.push({ json: { size: len } });\n}\nreturn out;"
+      }
+    },
+    {
+      "id": "b7",
+      "name": "Старше 60 дней",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1320,
+        0
+      ],
+      "parameters": {
+        "jsCode": "// Удаляем с Диска копии старше 60 дней (ночные бэкапы делаются в 03:30 → имена известны заранее)\nconst d = $now.setZone('Europe/Moscow').minus({ days: 60 }).toFormat('yyyy-MM-dd');\nreturn ['db_' + d + '_0330.sql.gz', 'n8n_' + d + '_0330.tar.gz', 'volpen.env_' + d + '_0330'].map(name => ({ json: { name } }));"
+      }
+    },
+    {
+      "id": "b8",
+      "name": "Удалить старые",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1540,
+        0
+      ],
+      "parameters": {
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBasicAuth",
+        "method": "DELETE",
+        "url": "=https://webdav.yandex.ru/%D0%9C%D0%9E%D0%AF/volpen/{{ $json.name }}",
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          }
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Каждый день 03:45": {
+      "main": [
+        [
+          {
+            "node": "Файлы бэкапа за сегодня",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Файлы бэкапа за сегодня": {
+      "main": [
+        [
+          {
+            "node": "Комплект на месте?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Комплект на месте?": {
+      "main": [
+        [
+          {
+            "node": "Загрузить на Диск",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Загрузить на Диск": {
+      "main": [
+        [
+          {
+            "node": "Есть на Диске?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Есть на Диске?": {
+      "main": [
+        [
+          {
+            "node": "Проверка",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Проверка": {
+      "main": [
+        [
+          {
+            "node": "Старше 60 дней",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Старше 60 дней": {
+      "main": [
+        [
+          {
+            "node": "Удалить старые",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Запуск вручную": {
+      "main": [
+        [
+          {
+            "node": "Файлы бэкапа за сегодня",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Europe/Moscow",
+    "errorWorkflow": "zKBTgok43GrwTzRp"
+  }
+}

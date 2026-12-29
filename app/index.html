@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Волпень</title>
+<meta name="description" content="Волпень — игра-антидепрессант. Тасуйте колоду и получите свою карту дня.">
+<meta name="theme-color" content="#0b57ad">
+<!-- превью ссылки в мессенджерах и соцсетях (сюда ведут приглашения /app/?ref=…) -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Волпень">
+<meta property="og:locale" content="ru_RU">
+<meta property="og:url" content="https://volpen.ru/app/">
+<meta property="og:title" content="Волпень — вытяни свою карту дня">
+<meta property="og:description" content="Игра-антидепрессант: потасуйте колоду и получите карту дня. Первая карта — без регистрации.">
+<meta property="og:image" content="https://volpen.ru/og-image.jpg?v=1">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Волпень — четыре карты стихий: Вода, Воздух, Земля, Огонь">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://volpen.ru/og-image.jpg?v=1">
+<link rel="icon" type="image/png" href="assets/favicon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Волпень">
+<link rel="stylesheet" href="assets/fonts.css?v=22">
+<link rel="stylesheet" href="styles.css?v=23">
+<script>
+  // Telegram Mini App: данные запуска приходят в хэше (#tgWebAppData=…), кнопки бота открывают /app/?tg=1.
+  // Скрипт Telegram — своя копия (telegram.org из РФ может не открываться), и только внутри Telegram.
+  // Режим Telegram включает game.js — когда в скрипте есть подписанные данные (initData).
+  (function () {
+    var tg = /(^#|&)tgWebApp(Data|Version|Platform)=/.test(location.hash) || /[?&]tg=1\b/.test(location.search);
+    try { if (!tg && sessionStorage.getItem('__telegram__initParams')) tg = true; } catch (e) {}
+    if (tg) document.write('<script src="assets/telegram-web-app.js?v=1"><\/script>');
+  })();
+</script>
+</head>
+<body>
+<div class="app is-login" id="app">
+
+  <header class="topbar">
+    <svg class="arc" viewBox="0 0 600 112" aria-hidden="true">
+      <path id="arcPathTop" d="M30,108 A440,440 0 0 1 570,108" fill="none"/>
+      <text><textPath href="#arcPathTop" startOffset="50%" text-anchor="middle">Игра-антидепрессант</textPath></text>
+    </svg>
+    <img class="wm" src="assets/volpen-wordmark.png" alt="Волпень">
+  </header>
+  <svg class="scallop top" viewBox="0 0 480 34" preserveAspectRatio="none" aria-hidden="true">
+    <path d="M0,0 H480 V28 C430,27 340,5 285,4 C262,4 248,14 240,26 C232,14 218,4 195,4 C140,5 50,27 0,28 Z" fill="#1170cc"/>
+    <path d="M0,28 C50,27 140,5 195,4 C218,4 232,14 240,26 C248,14 262,4 285,4 C340,5 430,27 480,28" fill="none" stroke="#06306f" stroke-width="3" vector-effect="non-scaling-stroke"/>
+  </svg>
+
+  <main class="screens">
+
+    <!-- ===== ВХОД ===== -->
+    <section class="screen login" id="screen-login" hidden>
+      <div class="login-hero">
+        <svg class="arc" viewBox="0 0 600 112" role="img" aria-label="Игра-антидепрессант">
+          <path id="arcPath" d="M30,108 A440,440 0 0 1 570,108" fill="none"/>
+          <text><textPath href="#arcPath" startOffset="50%" text-anchor="middle">Игра-антидепрессант</textPath></text>
+        </svg>
+        <img class="big-wm" src="assets/volpen-wordmark.png" alt="Волпень">
+      </div>
+      <svg class="login-scallop" viewBox="0 0 480 40" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M0,0 H480 V32 C430,31 340,6 285,5 C262,5 248,16 240,30 C232,16 218,5 195,5 C140,6 50,31 0,32 Z" fill="#1170cc"/>
+        <path d="M0,32 C50,31 140,6 195,5 C218,5 232,16 240,30 C248,16 262,5 285,5 C340,6 430,31 480,32" fill="none" stroke="#06306f" stroke-width="3" vector-effect="non-scaling-stroke"/>
+      </svg>
+
+      <a class="back-link no-tg" href="#game" id="login-back">← К игре</a>
+      <!-- шаг 1: имя и почта -->
+      <form class="frame no-tg" id="form-start" novalidate>
+        <div class="screen-head" style="margin-top:0">
+          <h2>Вход в игру</h2>
+          <div class="orn">✦</div>
+          <p class="muted small" style="margin:0">Пришлём код подтверждения на почту</p>
+        </div>
+        <label class="field"><span>Как к вам обращаться</span><input class="input" id="in-name" name="name" autocomplete="given-name" maxlength="30" placeholder="Имя"></label>
+        <label class="field"><span>Электронная почта</span><input class="input" id="in-email" name="email" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" maxlength="254" placeholder="name@mail.ru"></label>
+        <label class="check"><input type="checkbox" id="in-agree"><span>Принимаю <a class="legal" data-doc="terms" href="#" target="_blank" rel="noopener">пользовательское соглашение</a></span></label>
+        <label class="check"><input type="checkbox" id="in-consent"><span>Даю <a class="legal" data-doc="consent" href="#" target="_blank" rel="noopener">согласие на обработку персональных данных</a> по <a class="legal" data-doc="privacy" href="#" target="_blank" rel="noopener">политике конфиденциальности</a></span></label>
+        <div class="hint-box" id="guest-note" hidden>Ваша карта стихии «<span id="guest-note-el"></span>» сохранится в дневник</div>
+        <div class="hint-box" id="ref-note" hidden>Вас пригласил друг: после входа получите подарочную попытку на сегодня</div>
+        <div class="error" id="err-start" role="alert"></div>
+        <button class="btn block" type="submit">Получить код</button>
+      </form>
+
+      <!-- шаг 2: код -->
+      <form class="frame no-tg" id="form-code" novalidate hidden>
+        <div class="screen-head" style="margin-top:0">
+          <h2>Код из письма</h2>
+          <div class="orn">✦</div>
+          <p class="muted small" style="margin:0">Отправили на <b id="code-email" style="color:#fff; word-break:break-all"></b></p>
+        </div>
+        <p class="hint-box" style="text-align:left">Письмо приходит за минуту. Нет во «Входящих» — загляните в «Спам» и «Рассылки».</p>
+        <label class="field"><span>Код из 6 цифр</span><input class="input code" id="in-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="••••••"></label>
+        <div class="error" id="err-code" role="alert"></div>
+        <button class="btn block" type="submit">Войти</button>
+        <p class="center small" style="text-align:center; margin:16px 0 0">
+          <button class="link-btn" type="button" id="btn-resend" disabled>Отправить снова</button>
+          &nbsp;·&nbsp; <button class="link-btn" type="button" id="btn-change-email">Изменить почту</button>
+        </p>
+      </form>
+
+      <!-- вход из Telegram: знакомый игрок входит сам, новичку — имя и согласия -->
+      <div class="frame tg-only" id="tg-wait">
+        <p class="center" id="tg-wait-text" style="text-align:center; margin:0">Входим через Telegram…</p>
+        <div class="error" id="err-tg-wait" role="alert"></div>
+        <button class="btn block" type="button" id="btn-tg-retry" hidden style="margin-top:12px">Повторить</button>
+      </div>
+      <form class="frame tg-only" id="form-tg" novalidate hidden>
+        <div class="screen-head" style="margin-top:0">
+          <h2>Добро пожаловать!</h2>
+          <div class="orn">✦</div>
+          <p class="muted small" style="margin:0">Вход через Telegram — без пароля и почты</p>
+        </div>
+        <label class="field"><span>Как к вам обращаться</span><input class="input" id="tg-name" autocomplete="given-name" maxlength="30" placeholder="Имя"></label>
+        <label class="check"><input type="checkbox" id="tg-agree"><span>Принимаю <a class="legal" data-doc="terms" href="#" target="_blank" rel="noopener">пользовательское соглашение</a></span></label>
+        <label class="check"><input type="checkbox" id="tg-consent"><span>Даю <a class="legal" data-doc="consent" href="#" target="_blank" rel="noopener">согласие на обработку персональных данных</a> по <a class="legal" data-doc="privacy" href="#" target="_blank" rel="noopener">политике конфиденциальности</a></span></label>
+        <div class="hint-box" id="tg-ref-note" hidden>Вас пригласил друг: после входа получите подарочную попытку на сегодня</div>
+        <div class="error" id="err-tg" role="alert"></div>
+        <button class="btn block" type="submit">Начать игру</button>
+        <p class="center small" style="text-align:center; margin:16px 0 0"><button class="link-btn" type="button" id="btn-tg-have">Уже играете на volpen.ru? Войти по почте</button></p>
+      </form>
+
+      <p class="disclaimer">Игра носит развлекательный характер. Контент не является предсказанием, медицинской или психологической рекомендацией.</p>
+    </section>
+
+    <!-- ===== ИГРА ===== -->
+    <section class="screen" id="screen-game" hidden>
+      <div class="hero-row">
+        <button class="img-btn hero-share" type="button" id="btn-hero-share" aria-label="Поделиться"><img src="assets/btn-share.webp" alt=""></button>
+        <img class="hero-emblem" src="assets/emblem-hd.webp" alt="">
+        <a class="img-btn hero-gear" href="#profile" aria-label="Профиль и настройки"><img src="assets/btn-gear.webp" alt=""></a>
+      </div>
+      <div class="install-banner no-tg" id="install-banner" hidden>
+        <img src="icons/icon-192.png" alt="">
+        <div><b>Установите игру</b><span>Иконка на экране, как у приложения</span></div>
+        <button class="btn small" type="button" id="btn-install-banner">Установить</button>
+        <button class="x" type="button" id="btn-install-close" aria-label="Скрыть">×</button>
+      </div>
+      <div class="attempts"><span id="attempts-text">Осталось попыток: 3 из 3</span><span class="dots" id="attempts-dots"></span></div>
+      <div class="streak" id="streak" hidden></div>
+
+      <div class="stage" id="stage" data-state="idle">
+        <div class="deck" id="deck" role="button" tabindex="-1" aria-label="Колода">
+          <div class="back" data-el="water"><img src="assets/card-water.jpg" alt=""></div>
+          <div class="back" data-el="air"><img src="assets/card-air.jpg" alt=""></div>
+          <div class="back" data-el="earth"><img src="assets/card-earth.jpg" alt=""></div>
+          <div class="back" data-el="fire"><img src="assets/card-fire.jpg" alt=""></div>
+        </div>
+
+        <div class="ring" aria-hidden="true">
+          <svg viewBox="0 0 64 64">
+            <defs><linearGradient id="ringGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#38d3ff"/><stop offset="1" stop-color="#d24dff"/></linearGradient></defs>
+            <circle class="track" cx="32" cy="32" r="28"/><circle class="bar" id="ring-bar" cx="32" cy="32" r="28"/>
+          </svg>
+          <b id="ring-num">10</b>
+        </div>
+
+        <div class="result-card" id="result-card" role="button" tabindex="-1" aria-label="Перевернуть карту">
+          <span class="inner">
+            <span class="face front"><img id="result-img" src="assets/card-fire.jpg" alt=""></span>
+            <span class="face back paper-card" id="result-paper"><span class="label" id="result-label">Огонь</span><q id="result-text"></q><span class="detail" id="result-detail"></span></span>
+          </span>
+        </div>
+
+        <div class="limit">
+          <div class="frame">
+            <div class="eyebrow">Лимит на сегодня</div>
+            <h2 style="margin-top:8px">Карты отдыхают</h2>
+            <div class="orn">✦</div>
+            <p class="muted" style="margin:0">Новые попытки появятся через</p>
+            <div class="clock" id="limit-clock">00:00:00</div>
+            <p class="muted small">Сброс в 00:00 по вашему времени</p>
+            <div class="btn-col" style="margin-top:16px">
+              <button class="btn no-tg" type="button" id="btn-buy-extra">+2 попытки за 99 ₽</button>
+              <button class="btn no-tg" type="button" id="btn-sub-limit">Подписка «Плюс»: 6 попыток в день</button>
+              <button class="btn gold" type="button" id="btn-invite-limit">Позвать друга: +1 попытка</button>
+              <a class="btn ghost" href="#diary">Открыть дневник</a>
+            </div>
+            <p class="muted small" id="bonus-note" style="margin:12px 0 0" hidden>Подарочная попытка на сегодня уже получена.</p>
+            <p class="muted small" id="extra-note" style="margin:12px 0 0" hidden>Расширение «+2» на сегодня уже куплено.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="status" id="status" aria-live="polite">
+        <h3 id="status-title">Готовы к карте дня?</h3>
+        <p id="status-text">Подумайте о своём выборе и запустите тасовку</p>
+      </div>
+
+      <div class="actions" id="actions-idle">
+        <button class="btn block" type="button" id="btn-shuffle">Начать тасовку</button>
+      </div>
+      <p class="guest-login" id="guest-login" hidden>Уже играете? <a href="#login">Войти</a></p>
+      <!-- гость вытянул карту: сохранить её можно только со входом -->
+      <div class="actions" id="actions-guest" hidden>
+        <div class="hint-box" id="guest-ref" hidden>Вас пригласил друг: после входа — подарочная попытка на сегодня</div>
+        <a class="btn block" href="#login" id="btn-guest-save">Сохранить в дневник</a>
+        <p class="guest-why">Вход по почте — минута. Сегодня останутся ещё 2 попытки, а завтра ждёт новая карта.</p>
+        <button class="btn gold block" type="button" id="btn-guest-share">Поделиться картой</button>
+      </div>
+      <div class="actions" id="actions-result" hidden>
+        <div class="remind-offer tg-only" id="remind-offer" hidden>
+          <p class="remind-offer-title">Напомнить завтра о карте дня?</p>
+          <p class="muted small" id="remind-offer-text"></p>
+          <div class="row">
+            <button class="btn gold" type="button" id="btn-offer-yes">Напоминать</button>
+            <button class="btn ghost" type="button" id="btn-offer-no">Не надо</button>
+          </div>
+        </div>
+        <div class="row">
+          <button class="btn gold" type="button" id="btn-share">Поделиться</button>
+          <a class="btn gold" href="#diary">В дневник</a>
+        </div>
+        <button class="btn block" type="button" id="btn-again">Ещё раз</button>
+        <button class="link-btn note-link" type="button" id="btn-note">✎ Записать, что откликнулось</button>
+      </div>
+
+      <a class="img-btn love-btn" id="btn-love" href="#love"><img src="assets/btn-love.webp" alt="Добавить пятую стихию"></a>
+
+      <p class="disclaimer">Игра носит развлекательный характер. Контент не является предсказанием, медицинской или психологической рекомендацией и не заменяет помощь специалиста.</p>
+
+      <div class="debug" id="debug" hidden>
+        <b style="color:var(--cyan)">debug</b>
+        <span id="debug-info"></span>
+        <button class="btn small ghost" type="button" id="dbg-reset-limit">Сбросить лимит</button>
+        <button class="btn small ghost" type="button" id="dbg-reset-deck">Сбросить колоду</button>
+      </div>
+    </section>
+
+    <!-- ===== ПЯТАЯ СТИХИЯ: проверка возраста (заглушка до подписки) ===== -->
+    <section class="screen love" id="screen-love" hidden>
+      <a class="back-link" href="#game">← К игре</a>
+
+      <form class="paper-form" id="form-love" novalidate>
+        <div class="pf-title">Стихия «Любовь» · 18+</div>
+        <p class="pf-lead">Пятая стихия — для взрослых. Расскажите немного о себе, чтобы её открыть.</p>
+        <label class="pf-row"><span>Дата рождения</span><input type="date" id="in-birth" min="1920-01-01" required></label>
+        <label class="pf-row"><span>Пол</span>
+          <select id="in-gender" required>
+            <option value="">—</option><option value="f">Женский</option><option value="m">Мужской</option>
+          </select></label>
+        <label class="pf-row"><span>Страна проживания</span>
+          <select id="in-country" required>
+            <option value="">—</option><option>Россия</option><option>Беларусь</option><option>Казахстан</option><option>Армения</option>
+            <option>Кыргызстан</option><option>Узбекистан</option><option>Другая</option>
+          </select></label>
+        <div class="error" id="err-love" role="alert"></div>
+        <button class="img-btn pf-ok" type="submit"><img src="assets/btn-ok.webp" alt="ОК"></button>
+      </form>
+
+      <div class="love-done" id="love-done" hidden>
+        <div class="love-card"><img src="assets/card-love.jpg" alt="Карта стихии «Любовь»"><span class="lock">скоро</span></div>
+        <div class="eyebrow">Возраст подтверждён</div>
+        <h2>Стихия «Любовь» уже в пути</h2>
+        <div class="orn">✦</div>
+        <p class="muted">Пятая стихия скоро появится в колоде. Мы сообщим, когда она откроется.</p>
+        <div class="btn-col">
+          <a class="btn block" href="#game">Вернуться к игре</a>
+          <button class="link-btn" type="button" id="btn-love-edit">Изменить данные</button>
+        </div>
+      </div>
+
+      <img class="love-banner" src="assets/love-banner.webp" alt="Добавить пятую стихию">
+      <p class="disclaimer">Дата рождения, пол и страна нужны только для подтверждения возраста и хранятся в вашем аккаунте. Если вам нет 18, мы их не сохраняем.</p>
+    </section>
+
+    <!-- ===== ДНЕВНИК ===== -->
+    <section class="screen" id="screen-diary" hidden>
+      <div class="screen-head">
+        <div class="eyebrow">Дневник карт</div>
+        <h2 style="margin-top:6px">Ваши карты</h2>
+        <div class="orn">✦</div>
+      </div>
+      <div class="frame week" id="week" hidden>
+        <div class="eyebrow">Итоги недели</div>
+        <div class="week-range" id="week-range"></div>
+        <div class="week-tiles" id="week-tiles"></div>
+        <div class="week-bars" id="week-bars"></div>
+        <p class="muted small" id="week-top" style="margin:0 0 14px"></p>
+        <button class="btn gold block" type="button" id="btn-share-week">Поделиться неделей</button>
+      </div>
+      <div class="section-title"><h3>Мои карты</h3><button class="link-btn" type="button" id="btn-clear-diary">Очистить</button></div>
+      <div class="list" id="diary-list"></div>
+      <button class="btn ghost block" type="button" id="btn-diary-more" hidden style="margin-top:12px">Показать ещё</button>
+    </section>
+
+    <!-- ===== КОШЕЛЁК ===== -->
+    <section class="screen" id="screen-wallet" hidden>
+      <div class="screen-head">
+        <div class="eyebrow">Кошелёк</div>
+        <h2 style="margin-top:6px">Баланс и покупки</h2>
+        <div class="orn">✦</div>
+      </div>
+      <div class="frame pay-check" id="pay-check" hidden aria-live="polite">
+        <div class="eyebrow">Оплата</div>
+        <h3 id="pay-check-title" style="margin:6px 0 4px">Проверяем оплату…</h3>
+        <p class="muted small" id="pay-check-text" style="margin:0">Robokassa сообщает о платеже за несколько секунд.</p>
+      </div>
+      <div class="frame balance">
+        <div class="muted small">Баланс <span class="badge" id="wallet-test" hidden>тестовый режим</span></div>
+        <div class="sum" id="wallet-sum">0 <small>₽</small></div>
+        <dl class="kv">
+          <dt>Подписка</dt><dd id="wallet-sub">не оформлена</dd>
+          <dt>Попыток сегодня</dt><dd id="wallet-attempts">3 из 3</dd>
+          <dt>Расширение лимита</dt><dd id="wallet-extra">не куплено</dd>
+        </dl>
+        <label class="setting" id="wallet-renew-row" hidden><span>Продлевать подписку с баланса</span><span class="switch"><input type="checkbox" id="wallet-renew"><span></span></span></label>
+        <p class="muted small" id="wallet-sub-note" style="text-align:left" hidden></p>
+        <div class="btn-col" style="margin-top:14px">
+          <button class="btn" type="button" id="btn-sub">Подписка «Плюс»</button>
+          <button class="btn gold" type="button" id="btn-topup">Пополнить баланс</button>
+        </div>
+      </div>
+      <div class="section-title"><h3>История</h3></div>
+      <div class="list" id="pay-list"></div>
+      <p class="muted small" id="pay-empty" hidden>Здесь появятся оплаты и покупки.</p>
+    </section>
+
+    <!-- ===== ПРОФИЛЬ ===== -->
+    <section class="screen" id="screen-profile" hidden>
+      <div class="frame profile-head" style="margin-top:6px">
+        <div class="avatar" id="p-avatar">?</div>
+        <h2 id="p-name">Гость</h2>
+        <p class="muted" id="p-email" style="margin:6px 0 2px; word-break:break-all"></p>
+        <p class="muted small" id="p-since" style="margin:0"></p>
+        <p class="muted small" id="p-streak" style="margin:6px 0 0"></p>
+        <p class="muted small tg-only" id="p-sub" style="margin:6px 0 0" hidden></p>
+      </div>
+      <div class="frame tg-only" id="p-link" hidden style="margin-top:14px">
+        <p style="margin:0 0 12px">Привяжите почту — сможете играть и на сайте volpen.ru. Уже играли на сайте? Укажите ту же почту: дневник и подписка соединятся.</p>
+        <button class="btn block" type="button" id="btn-link">Привязать почту</button>
+      </div>
+      <div class="section-title"><h3>Пригласить друга</h3></div>
+      <div class="frame invite">
+        <p style="margin:0 0 14px">Отправьте другу ссылку: он получит подарочную попытку, а вы — +1 попытку в тот день, когда он впервые войдёт (не больше одной в день).</p>
+        <input class="input" id="invite-link" readonly aria-label="Ваша ссылка-приглашение">
+        <div class="btn-col" style="margin-top:12px">
+          <button class="btn block" type="button" id="btn-invite">Поделиться ссылкой</button>
+        </div>
+        <p class="muted small" id="invite-note" style="margin:12px 0 0"></p>
+      </div>
+      <div class="section-title"><h3>Настройки</h3></div>
+      <div class="frame" style="padding:8px 22px">
+        <label class="setting"><span>Вибрация при остановке колоды</span><span class="switch"><input type="checkbox" id="set-vibro"><span></span></span></label>
+        <label class="setting"><span>Звук тасовки <span class="soon">скоро</span></span><span class="switch"><input type="checkbox" id="set-sound" disabled><span></span></span></label>
+        <label class="setting no-tg"><span>Напоминание «Карта дня готова» <span class="soon">скоро</span></span><span class="switch"><input type="checkbox" disabled><span></span></span></label>
+        <label class="setting tg-only"><span>Напоминание «Карта дня готова»</span><span class="switch"><input type="checkbox" id="set-remind"><span></span></span></label>
+        <div class="setting tg-only" id="remind-time" hidden><label for="set-remind-hour">Во сколько напоминать</label><select class="hour-select" id="set-remind-hour"><option value="6">06:00</option><option value="7">07:00</option><option value="8">08:00</option><option value="9">09:00</option><option value="10">10:00</option><option value="11">11:00</option><option value="12">12:00</option><option value="13">13:00</option><option value="14">14:00</option><option value="15">15:00</option><option value="16">16:00</option><option value="17">17:00</option><option value="18">18:00</option><option value="19">19:00</option><option value="20">20:00</option><option value="21">21:00</option><option value="22">22:00</option><option value="23">23:00</option></select></div>
+        <p class="muted small tg-only remind-note" id="remind-note" hidden></p>
+      </div>
+      <div class="section-title no-tg"><h3>Приложение</h3></div>
+      <div class="frame install-card no-tg">
+        <p id="install-text" style="margin:0">Игру можно установить на телефон: появится иконка на экране, как у обычного приложения.</p>
+        <button class="btn block" type="button" id="btn-install" hidden style="margin-top:16px">Установить на телефон</button>
+        <a class="btn block gold" id="link-rustore" href="https://www.rustore.ru/catalog/app/ru.volpen.app" target="_blank" rel="noopener" hidden style="margin-top:12px">Скачать в RuStore</a>
+        <ol class="ios-steps" id="ios-steps" hidden>
+          <li>Нажмите кнопку «Поделиться» <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M8 7l4-4 4 4"/><path d="M6 11v9h12v-9"/></svg> внизу Safari</li>
+          <li>Выберите «На экран „Домой“»</li>
+          <li>Нажмите «Добавить»</li>
+        </ol>
+      </div>
+      <div class="section-title"><h3>Справка и документы</h3></div>
+      <div class="links">
+        <button class="link-btn" type="button" id="btn-howto" style="font-size:15px; text-align:left">Как играть</button>
+        <a class="legal" data-doc="privacy" href="#" target="_blank" rel="noopener">Политика конфиденциальности</a>
+        <a class="legal" data-doc="consent" href="#" target="_blank" rel="noopener">Согласие на обработку данных</a>
+        <a class="legal" data-doc="terms" href="#" target="_blank" rel="noopener">Пользовательское соглашение</a>
+        <a class="legal no-tg" data-doc="oferta" href="#" target="_blank" rel="noopener">Публичная оферта</a>
+      </div>
+      <button class="btn ghost block no-tg" type="button" id="btn-logout" style="margin-top:28px">Выйти</button>
+      <p class="disclaimer no-tg">Дневник и заметки хранятся в вашем аккаунте: войдите с той же почтой на другом устройстве — они будут там.</p>
+      <p class="disclaimer tg-only">Дневник и заметки хранятся в вашем аккаунте, он привязан к вашему Telegram: откройте игру из бота @volpen_game_bot на любом устройстве — они будут там.</p>
+      <button class="link-btn erase-link" type="button" id="btn-erase">Удалить аккаунт</button>
+    </section>
+
+  </main>
+
+  <nav class="tabbar" aria-label="Разделы">
+    <a href="#game" data-tab="game"><svg viewBox="0 0 24 24"><rect x="4" y="3" width="11" height="15" rx="2"/><path d="M9 21h9a2 2 0 0 0 2-2V8"/><path d="M9.5 8l1 2 2 .4-1.5 1.4.4 2-1.9-1-1.9 1 .4-2L6.5 10.4l2-.4z"/></svg>Игра</a>
+    <a href="#diary" data-tab="diary"><svg viewBox="0 0 24 24"><path d="M5 3h11a3 3 0 0 1 3 3v15H8a3 3 0 0 1-3-3z"/><path d="M5 18a3 3 0 0 1 3-3h11"/><path d="M10 7h5M10 10h3"/></svg>Дневник</a>
+    <a href="#wallet" data-tab="wallet" class="no-tg"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="14" rx="3"/><path d="M3 10h18"/><path d="M7 3.5 16 6"/><circle cx="16.5" cy="15" r="1.3"/></svg>Кошелёк</a>
+    <a href="#profile" data-tab="profile"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg>Профиль</a>
+  </nav>
+</div>
+
+<!-- покупка: с баланса или картой через Robokassa -->
+<dialog id="dlg-buy">
+  <form method="dialog" class="frame">
+    <div class="eyebrow" id="buy-eyebrow">Покупка</div>
+    <h2 style="margin-top:8px" id="buy-title">+2 попытки сегодня</h2>
+    <div class="price" id="buy-price">99 ₽</div>
+    <p class="muted small" id="buy-desc" style="margin:0 0 14px"></p>
+    <p class="muted small" id="buy-balance" style="text-align:left; margin:0 0 12px" hidden></p>
+    <p class="hint-box" id="buy-test" style="text-align:left" hidden>Тестовый режим: деньги не списываются. На странице Robokassa выберите тестовую оплату.</p>
+    <p class="muted small" style="text-align:left; margin:0 0 14px">Нажимая «Оплатить», вы принимаете условия <a class="legal" data-doc="oferta" href="#" target="_blank" rel="noopener">публичной оферты</a>.</p>
+    <div class="btn-col">
+      <button class="btn" value="ok" id="buy-ok">Оплатить</button>
+      <button class="btn ghost" value="cancel">Отмена</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- выбор срока подписки -->
+<dialog id="dlg-sub">
+  <form method="dialog" class="frame">
+    <div class="eyebrow">Подписка «Плюс»</div>
+    <h2 style="margin-top:8px">6 попыток каждый день</h2>
+    <p class="muted" style="margin:6px 0 16px">Вместо трёх бесплатных — шесть. Расширение «+2» и подарки за друзей добавляются сверху.</p>
+    <div class="plans" id="sub-plans"></div>
+    <p class="muted small" id="sub-dlg-note" style="margin:14px 0 0" hidden></p>
+    <div class="btn-col" style="margin-top:14px"><button class="btn ghost" value="cancel">Не сейчас</button></div>
+  </form>
+</dialog>
+
+<!-- пополнение баланса -->
+<dialog id="dlg-topup">
+  <form method="dialog" class="frame" id="form-topup">
+    <div class="eyebrow">Кошелёк</div>
+    <h2 style="margin-top:8px">Пополнить баланс</h2>
+    <div class="chips" id="topup-chips">
+      <button type="button" data-v="100">100 ₽</button><button type="button" data-v="300">300 ₽</button>
+      <button type="button" data-v="500">500 ₽</button><button type="button" data-v="1000">1 000 ₽</button>
+    </div>
+    <label class="field"><span>Сумма, ₽</span><input class="input" id="topup-amount" inputmode="numeric" autocomplete="off" maxlength="6" placeholder="Например, 300"></label>
+    <div class="error" id="err-topup" role="alert"></div>
+    <p class="hint-box" id="topup-test" style="text-align:left" hidden>Тестовый режим: деньги не списываются. На странице Robokassa выберите тестовую оплату.</p>
+    <p class="muted small" style="text-align:left; margin:0 0 14px">Деньги с баланса тратятся на попытки и подписку. Неизрасходованный остаток вернём по заявлению — условия в <a class="legal" data-doc="oferta" href="#" target="_blank" rel="noopener">публичной оферте</a>.</p>
+    <div class="btn-col">
+      <button class="btn" value="ok" id="topup-ok">Перейти к оплате</button>
+      <button class="btn ghost" value="cancel">Отмена</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- заметка к карте -->
+<dialog id="dlg-note">
+  <form method="dialog" class="frame">
+    <div class="eyebrow">Заметка к карте</div>
+    <p class="note-quote" id="note-quote"></p>
+    <label class="field"><span>Что откликнулось? Что вы решили?</span>
+      <textarea class="input note-input" id="note-input" maxlength="500" rows="5" placeholder="Например: сегодня вечером — без телефона"></textarea></label>
+    <div class="note-count" id="note-count">0 / 500</div>
+    <div class="btn-col">
+      <button class="btn" value="save">Сохранить</button>
+      <button class="btn ghost" value="delete" id="note-delete">Удалить заметку</button>
+      <button class="btn ghost" value="cancel">Отмена</button>
+    </div>
+    <p class="muted small" style="margin:14px 0 0">Заметки видите только вы: они хранятся в вашем аккаунте и не попадают в картинку «Поделиться».</p>
+  </form>
+</dialog>
+
+<!-- удаление аккаунта: шаг 1 — что сотрётся, шаг 2 — код из письма -->
+<dialog id="dlg-erase">
+  <div class="frame">
+    <div class="eyebrow">Удаление аккаунта</div>
+    <div id="erase-step1">
+      <h2 style="margin-top:8px">Удалить аккаунт навсегда?</h2>
+      <p class="muted small" style="text-align:left; margin:6px 0 10px">Сотрём имя и почту, дневник с заметками, серию дней, анкету и приглашения. Оплаченная подписка сгорит. Восстановить ничего не получится.</p>
+      <p class="muted small" style="text-align:left; margin:0 0 14px">Если вы что-то оплачивали, сведения о платежах закон требует хранить — они останутся без вашего имени и почты.</p>
+      <p class="hint-box" id="erase-balance" style="text-align:left" hidden></p>
+      <div class="error" id="err-erase1" role="alert"></div>
+      <div class="btn-col">
+        <button class="btn danger" type="button" id="erase-send">Прислать код на почту</button>
+        <button class="btn ghost" type="button" data-close>Отмена</button>
+      </div>
+    </div>
+    <form id="erase-step2" novalidate hidden>
+      <h2 style="margin-top:8px">Подтвердите кодом</h2>
+      <p class="muted small" style="margin:0 0 12px">Отправили код на <b id="erase-email" style="color:#fff; word-break:break-all"></b>. Нет во «Входящих» — загляните в «Спам».</p>
+      <label class="field"><span>Код из 6 цифр</span><input class="input code" id="erase-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="••••••"></label>
+      <div class="error" id="err-erase2" role="alert"></div>
+      <p class="muted small" style="margin:-4px 0 14px"><button class="link-btn" type="button" id="erase-resend">Прислать новый код</button></p>
+      <div class="btn-col">
+        <button class="btn danger" type="submit" id="erase-ok">Удалить навсегда</button>
+        <button class="btn ghost" type="button" data-close>Отмена</button>
+      </div>
+    </form>
+  </div>
+</dialog>
+
+<!-- Telegram: привязка почты / вход в аккаунт сайта. Шаг 1 — почта, шаг 2 — код из письма -->
+<dialog id="dlg-link">
+  <div class="frame">
+    <div class="eyebrow">Почта</div>
+    <form id="link-step1" novalidate>
+      <h2 style="margin-top:8px" id="link-title">Привязать почту</h2>
+      <p class="muted small" id="link-desc" style="text-align:left; margin:6px 0 12px"></p>
+      <label class="field"><span>Электронная почта</span><input class="input" id="link-email" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" maxlength="254" placeholder="name@mail.ru"></label>
+      <label class="check" id="link-consent-row" hidden><input type="checkbox" id="link-consent"><span>Даю <a class="legal" data-doc="consent" href="#" target="_blank" rel="noopener">согласие на обработку персональных данных</a> по <a class="legal" data-doc="privacy" href="#" target="_blank" rel="noopener">политике конфиденциальности</a> — к аккаунту добавится мой Telegram ID</span></label>
+      <div class="error" id="err-link1" role="alert"></div>
+      <div class="btn-col">
+        <button class="btn" type="submit" id="link-send">Получить код</button>
+        <button class="btn ghost" type="button" data-close>Отмена</button>
+      </div>
+    </form>
+    <form id="link-step2" novalidate hidden>
+      <h2 style="margin-top:8px">Код из письма</h2>
+      <p class="muted small" style="margin:0 0 12px">Отправили на <b id="link-sent" style="color:#fff; word-break:break-all"></b>. Нет во «Входящих» — загляните в «Спам».</p>
+      <label class="field"><span>Код из 6 цифр</span><input class="input code" id="link-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="••••••"></label>
+      <div class="error" id="err-link2" role="alert"></div>
+      <p class="muted small" style="margin:-4px 0 14px"><button class="link-btn" type="button" id="link-resend">Прислать новый код</button> · <button class="link-btn" type="button" id="link-back">Другая почта</button></p>
+      <div class="btn-col">
+        <button class="btn" type="submit" id="link-ok">Подтвердить</button>
+        <button class="btn ghost" type="button" data-close>Отмена</button>
+      </div>
+    </form>
+  </div>
+</dialog>
+
+<!-- онбординг: при первом входе и по кнопке «Как играть» в профиле -->
+<div class="onboard" id="onboard" role="dialog" aria-modal="true" aria-label="Как играть" hidden>
+  <button class="ob-skip" type="button" id="ob-skip">Пропустить</button>
+  <div class="ob-viewport" id="ob-viewport">
+    <div class="ob-track" id="ob-track">
+      <section class="ob-slide">
+        <div class="ob-art">
+          <div class="ob-fan">
+            <img src="assets/card-water.jpg" alt=""><img src="assets/card-air.jpg" alt=""><img src="assets/card-earth.jpg" alt=""><img src="assets/card-fire.jpg" alt="">
+          </div>
+        </div>
+        <div class="eyebrow">Как играть · 1 из 3</div>
+        <h2>Карта дня</h2>
+        <div class="orn">✦</div>
+        <p>Подумайте о том, что для вас сейчас важно, и запустите тасовку. Коснитесь колоды, когда почувствуете момент, — выпадет карта. Коснитесь её ещё раз, чтобы перевернуть.</p>
+      </section>
+      <section class="ob-slide">
+        <div class="ob-art">
+          <div class="ob-elements">
+            <figure style="--k:0"><img src="assets/card-earth.jpg" alt=""><figcaption>Земля<small>опора</small></figcaption></figure>
+            <figure style="--k:1"><img src="assets/card-water.jpg" alt=""><figcaption>Вода<small>чувства</small></figcaption></figure>
+            <figure style="--k:2"><img src="assets/card-air.jpg" alt=""><figcaption>Воздух<small>мысли</small></figcaption></figure>
+            <figure style="--k:3"><img src="assets/card-fire.jpg" alt=""><figcaption>Огонь<small>действие</small></figcaption></figure>
+          </div>
+        </div>
+        <div class="eyebrow">Как играть · 2 из 3</div>
+        <h2>Четыре стихии</h2>
+        <div class="orn">✦</div>
+        <p>У каждой стихии своя тема. На карте — короткая фраза и подсказка, что с ней сделать сегодня. Это не предсказание, а повод взглянуть на день под новым углом.</p>
+      </section>
+      <section class="ob-slide">
+        <div class="ob-art">
+          <div class="ob-note">
+            <div class="paper-card"><span class="label">Огонь</span><q>Начать — это уже половина смелости.</q></div>
+            <div class="sticker"><span>Моя заметка</span>Позвонить насчёт курсов</div>
+          </div>
+        </div>
+        <div class="eyebrow">Как играть · 3 из 3</div>
+        <h2>Дневник и заметки</h2>
+        <div class="orn">✦</div>
+        <p>В день — 3 карты. Все они сохраняются в дневник: допишите к карте, что вы решили, а в конце недели посмотрите, как менялись ваши дни.</p>
+      </section>
+    </div>
+  </div>
+  <div class="ob-dots" id="ob-dots">
+    <button type="button" aria-label="Шаг 1"></button><button type="button" aria-label="Шаг 2"></button><button type="button" aria-label="Шаг 3"></button>
+  </div>
+  <button class="btn block" type="button" id="ob-next">Далее</button>
+</div>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script src="metrika.js?v=22"></script>
+<script src="game.js?v=23"></script>
+<script src="share.js?v=23"></script>
+<script src="app.js?v=23"></script>
+</body>
+</html>

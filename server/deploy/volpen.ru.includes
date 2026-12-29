@@ -1,0 +1,38 @@
+# «Волпень» — правила сайта (замена .htaccess с Beget). Файл подключает FASTPANEL внутри server{}.
+
+# Один адрес: http → https и www.volpen.ru → volpen.ru (вход в игру хранится отдельно для каждого адреса).
+# Кроме проверки Let's Encrypt — иначе сертификат не продлится.
+set $volpen_go 0;
+if ($scheme = http) { set $volpen_go 1; }
+if ($host = www.volpen.ru) { set $volpen_go 1; }
+if ($uri ~ ^/\.well-known/acme-challenge/) { set $volpen_go 0; }
+if ($volpen_go) { return 301 https://volpen.ru$request_uri; }
+
+# Robokassa возвращает игрока на Success/Fail URL методом POST (/app/?pay=success|fail), а nginx на POST к статике
+# отвечает 405. Превращаем в обычный GET того же адреса (303 = браузер повторит запрос через GET, ?pay= сохраняется).
+set $volpen_post "";
+if ($request_method = POST) { set $volpen_post "P"; }
+if ($uri ~ ^/app/?$) { set $volpen_post "${volpen_post}A"; }
+if ($volpen_post = PA) { return 303 https://volpen.ru$request_uri; }
+
+# PHP на сайте нет: всё, что не нашлось, — 404 (а не заглушка панели)
+location = /index.php { return 404; }
+
+# Эти файлы браузер перепроверяет каждый раз, чтобы обновления доходили сразу
+location ~ \.html$ { add_header Cache-Control "no-cache"; }
+location = /app/sw.js { add_header Cache-Control "no-cache"; }
+location = /app/data/predictions.json { add_header Cache-Control "no-cache"; }
+location = /app/manifest.webmanifest {
+    types { } default_type application/manifest+json;
+    add_header Cache-Control "no-cache";
+}
+
+# Android: volpen.ru/download/android → текущий APK.
+# Новая версия: положить download/volpen-X.Y.apk и поменять имя в трёх местах ниже.
+location = /download/android  { rewrite ^ /download/volpen-1.2.apk last; }
+location = /download/android/ { rewrite ^ /download/volpen-1.2.apk last; }
+location ^~ /download/ {
+    types { application/vnd.android.package-archive apk; }
+    add_header Content-Disposition 'attachment; filename="volpen-1.2.apk"';
+    add_header Cache-Control "no-cache";
+}

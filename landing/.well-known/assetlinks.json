@@ -1,0 +1,8 @@
+[{
+  "relation": ["delegate_permission/common.handle_all_urls"],
+  "target": {
+    "namespace": "android_app",
+    "package_name": "ru.volpen.app",
+    "sha256_cert_fingerprints": ["4E:20:91:9E:D2:2B:71:50:60:38:AA:5C:B3:55:24:CF:75:7C:60:82:68:BE:04:1C:FA:6E:2F:E7:60:27:A7:9C"]
+  }
+}]

@@ -1,0 +1,38 @@
+# n8n для «Волпень». Слушает только 127.0.0.1:5678, наружу — nginx (api.volpen.ru/webhook/…).
+# Секреты — в /opt/volpen/n8n/.env (chmod 600).
+services:
+  n8n:
+    image: n8nio/n8n:2.38.6
+    container_name: volpen-n8n
+    restart: unless-stopped
+    network_mode: host          # MySQL слушает только 127.0.0.1 на хосте
+    # Telegram Bot API: адрес из DNS (149.154.166.110) в РФ заблокирован, 149.154.167.220 отвечает (проверено 17.11.2026).
+    # Перестанет отвечать — проверить: curl --resolve api.telegram.org:443:<ip> https://api.telegram.org/bot0:x/getMe (ждём 401).
+    extra_hosts:
+      - "api.telegram.org:149.154.167.220"
+    env_file: .env
+    environment:
+      N8N_LISTEN_ADDRESS: 127.0.0.1
+      N8N_PORT: "5678"
+      N8N_HOST: api.volpen.ru
+      N8N_PROTOCOL: https
+      WEBHOOK_URL: https://api.volpen.ru/
+      N8N_PROXY_HOPS: "1"
+      N8N_SECURE_COOKIE: "false"  # редактор открываем через SSH-туннель по http
+      GENERIC_TIMEZONE: Europe/Moscow
+      TZ: Europe/Moscow
+      N8N_DIAGNOSTICS_ENABLED: "false"
+      N8N_PERSONALIZATION_ENABLED: "false"
+      N8N_VERSION_NOTIFICATIONS_ENABLED: "false"
+      N8N_PUBLIC_API_DISABLED: "false"
+      EXECUTIONS_DATA_PRUNE: "true"
+      EXECUTIONS_DATA_MAX_AGE: "336"
+      N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS: "true"
+      NODE_OPTIONS: --max-old-space-size=1024
+    volumes:
+      - ./data:/home/node/.n8n
+      # ночные бэкапы — только чтение, для сценария «MK · Бэкап на Яндекс Диск» (n8n 2.x читает файлы только из ~/.n8n-files)
+      - /root/backups/volpen:/home/node/.n8n-files/backups:ro
+    logging:
+      driver: json-file
+      options: { max-size: 10m, max-file: "3" }

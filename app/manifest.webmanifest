@@ -1,0 +1,20 @@
+{
+  "id": "./",
+  "name": "Волпень — игра-антидепрессант",
+  "short_name": "Волпень",
+  "description": "Тасуйте колоду и получите свою карту дня — короткую фразу, которая подтолкнёт к решению.",
+  "lang": "ru",
+  "start_url": "./#game",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#140b33",
+  "theme_color": "#0b57ad",
+  "categories": ["entertainment", "lifestyle"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

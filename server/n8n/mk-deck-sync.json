@@ -1,0 +1,123 @@
+{
+ "name": "MK · Колода из predictions.json",
+ "nodes": [
+  {
+   "id": "6b440c16-75df-4af8-b888-6ae0fe1ab97f",
+   "name": "Каждый час",
+   "type": "n8n-nodes-base.scheduleTrigger",
+   "typeVersion": 1.2,
+   "position": [
+    0,
+    0
+   ],
+   "parameters": {
+    "rule": {
+     "interval": [
+      {
+       "field": "hours",
+       "hoursInterval": 1
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "c3cbd61f-23c4-4b24-9397-d4b6136da5a5",
+   "name": "Скачать колоду",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    220,
+    0
+   ],
+   "parameters": {
+    "url": "https://volpen.ru/app/data/predictions.json",
+    "options": {
+     "response": {
+      "response": {
+       "responseFormat": "json"
+      }
+     },
+     "timeout": 20000
+    }
+   }
+  },
+  {
+   "id": "63099b8c-7033-4bbb-a783-8dff8948ef41",
+   "name": "В base64",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    440,
+    0
+   ],
+   "parameters": {
+    "jsCode": "// Колода с сайта → base64 для mk_cards_sync (узел MySQL режет параметры по запятым)\nconst d = $json;\nif (!d || !Array.isArray(d.elements)) throw new Error('predictions.json: нет elements — колода не обновлена');\nreturn [{ json: { p: Buffer.from(JSON.stringify(d), 'utf8').toString('base64'), version: d.version || '' } }];\n"
+   }
+  },
+  {
+   "id": "d8919838-ec2f-44af-8ad7-9c299c532a12",
+   "name": "CALL mk_cards_sync",
+   "type": "n8n-nodes-base.mySql",
+   "typeVersion": 2.5,
+   "position": [
+    660,
+    0
+   ],
+   "credentials": {
+    "mySql": {
+     "id": "i87q0Y5OvGorr3dq",
+     "name": "MK MySQL"
+    }
+   },
+   "parameters": {
+    "operation": "executeQuery",
+    "query": "CALL mk_cards_sync($1)",
+    "options": {
+     "queryReplacement": "={{ $json.p }}"
+    }
+   }
+  }
+ ],
+ "connections": {
+  "Каждый час": {
+   "main": [
+    [
+     {
+      "node": "Скачать колоду",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Скачать колоду": {
+   "main": [
+    [
+     {
+      "node": "В base64",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "В base64": {
+   "main": [
+    [
+     {
+      "node": "CALL mk_cards_sync",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ },
+ "settings": {
+  "executionOrder": "v1",
+  "saveDataSuccessExecution": "none",
+  "saveDataErrorExecution": "all",
+  "timezone": "Europe/Moscow"
+ }
+}

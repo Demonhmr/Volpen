@@ -1,0 +1,144 @@
+{
+ "name": "MK · Telegram бот",
+ "nodes": [
+  {
+   "id": "a076dc06-2301-4a9c-96e6-4f6ffab24da5",
+   "name": "Вебхук mk/tg",
+   "type": "n8n-nodes-base.webhook",
+   "typeVersion": 2.1,
+   "position": [
+    0,
+    0
+   ],
+   "webhookId": "d62796c3-617e-496e-a986-1dbb8aa173d3",
+   "parameters": {
+    "httpMethod": "POST",
+    "path": "mk/tg",
+    "responseMode": "responseNode",
+    "options": {}
+   }
+  },
+  {
+   "id": "a1e259e3-f212-44fa-be8d-46ec54531062",
+   "name": "Разбор",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    240,
+    0
+   ],
+   "parameters": {
+    "jsCode": "// Событие от опросчика volpen-tg-poller (VPS) → ответы бота + запрос к базе (mk_tg_bot).\n// Опросчик сам выполняет действия {actions: [{method, params}]} (токен бота есть только у него). Снаружи путь mk/tg закрыт в nginx; плюс общий секрет.\n// Два вида входа: обновление Telegram (update_id …) и служебное от опросчика: {volpen: 'tick'} — кому пора напомнить,\n// {volpen: 'blocked', chat_ids} — Telegram ответил 403 (игрок заблокировал бота).\n// Тексты бота — здесь и в узле «Ответ бота». Обращение на «вы», как в игре. Не гадание и не лечение — не обещать предсказаний.\nconst SECRET = '%%TG_POLL_SECRET%%';\nconst APP = 'https://volpen.ru/app/?tg=1';\nconst SITE = 'https://volpen.ru';\nconst j = $input.first().json;\nconst h = j.headers || {};\nconst b64 = o => Buffer.from(JSON.stringify(o), 'utf8').toString('base64');\nif (h['x-volpen-secret'] !== SECRET) return [{ json: { status: 403, acts: [], p: b64({ kind: 'none' }) } }];\n\nconst u = j.body || {};\nconst acts = [];\nlet db = { kind: 'none' };\nconst play = ref => ({ inline_keyboard: [[{ text: '🎴 Играть', web_app: { url: APP + (ref ? '&ref=' + ref : '') } }]] });\nconst send = (chat, text, markup) => acts.push({ method: 'sendMessage', params: Object.assign(\n  { chat_id: chat, text, parse_mode: 'HTML', link_preview_options: { is_disabled: true } }, markup ? { reply_markup: markup } : {}) });\n\nconst START = '<b>Здравствуйте! Это «Волпень» — игра-антидепрессант.</b>\\n\\n'\n  + 'Подумайте, что для вас сейчас важно, перетасуйте карты стихий и остановите колоду, когда почувствуете момент. '\n  + 'Выпадет карта дня — короткая мысль и маленькое действие на сегодня.\\n\\n'\n  + '3 попытки в день — бесплатно. Нажмите «Играть» 👇';\nconst HELP = '<b>Как играть</b>\\n\\n'\n  + '1. Нажмите «Играть» — игра откроется прямо в Telegram.\\n'\n  + '2. Коснитесь карт, чтобы начать тасовку, и коснитесь ещё раз, чтобы остановить.\\n'\n  + '3. Переверните выпавшую карту. Все карты сохраняются в дневнике.\\n\\n'\n  + 'Карты — не предсказание и не лечение, а повод на минуту остановиться и подумать о себе.\\n\\n'\n  + 'Напоминание «Карта дня готова» и его время включаются в профиле игры.\\n'\n  + 'Аккаунт с сайта volpen.ru можно привязать там же — по почте.\\n'\n  + 'Вопросы и предложения: novak.fml@yandex.ru';\nconst PRIVACY = 'Документы игры:\\n'\n  + '• <a href=\"' + SITE + '/privacy.html\">Политика конфиденциальности</a>\\n'\n  + '• <a href=\"' + SITE + '/consent.html\">Согласие на обработку персональных данных</a>\\n'\n  + '• <a href=\"' + SITE + '/terms.html\">Пользовательское соглашение</a>';\n\nif (u.volpen === 'tick') {\n  db = { kind: 'tick' };\n} else if (u.volpen === 'blocked') {\n  db = { kind: 'blocked', ids: (Array.isArray(u.chat_ids) ? u.chat_ids : []).map(String).filter(x => /^\\d{1,20}$/.test(x)).slice(0, 1000) };\n} else {\n  const m = u.message;\n  if (m && m.chat && m.chat.type === 'private') {\n    db = { kind: 'seen', tg_id: String(m.chat.id) };   // написал боту — значит, писать ему можно\n    if (typeof m.text === 'string') {\n      const parts = m.text.trim().split(/\\s+/);\n      const cmd = (parts[0] || '').toLowerCase().replace(/@volpen_game_bot$/, '');\n      const arg = parts[1] || '';\n      const ref = /^[A-Za-z0-9]{6}$/.test(arg) ? arg.toUpperCase() : null;   // ссылка t.me/volpen_game_bot?start=КОД\n      if (cmd === '/start') {\n        send(m.chat.id, START + (ref ? '\\n\\n🎁 Вас пригласил друг: при первом входе — плюс одна попытка.' : ''), play(ref));\n      } else if (cmd === '/help') {\n        send(m.chat.id, HELP, play(null));\n      } else if (cmd === '/privacy') {\n        send(m.chat.id, PRIVACY);\n      } else {\n        send(m.chat.id, 'Я умею только открывать игру 🙂 Нажмите «Играть» или /help — как играть.', play(null));\n      }\n    }\n  }\n  const mc = u.my_chat_member;   // игрок остановил/заблокировал бота или снова запустил\n  if (mc && mc.chat && mc.chat.type === 'private' && mc.new_chat_member) {\n    const st = mc.new_chat_member.status;\n    if (st === 'kicked') db = { kind: 'kicked', tg_id: String(mc.chat.id) };\n    else if (st === 'member') db = { kind: 'seen', tg_id: String(mc.chat.id) };\n  }\n  const cq = u.callback_query;\n  if (cq) {\n    if (cq.data === 'remind_off' && cq.from) {\n      db = { kind: 'remind_off', tg_id: String(cq.from.id) };\n      acts.push({ method: 'answerCallbackQuery', params: { callback_query_id: cq.id,\n        text: 'Напоминания выключены. Включить снова можно в профиле игры.', show_alert: false } });\n      if (cq.message && cq.message.chat) acts.push({ method: 'editMessageReplyMarkup', params: {\n        chat_id: cq.message.chat.id, message_id: cq.message.message_id, reply_markup: play(null) } });\n    } else {\n      acts.push({ method: 'answerCallbackQuery', params: { callback_query_id: cq.id } });\n    }\n  }\n}\nreturn [{ json: { status: 200, acts, p: b64(db) } }];\n"
+   }
+  },
+  {
+   "id": "5b0c7f1e-3d7a-4c52-9a51-8e2f6d1c0b47",
+   "name": "CALL mk_tg_bot",
+   "type": "n8n-nodes-base.mySql",
+   "typeVersion": 2.5,
+   "position": [
+    480,
+    0
+   ],
+   "alwaysOutputData": true,
+   "onError": "continueRegularOutput",
+   "parameters": {
+    "operation": "executeQuery",
+    "query": "CALL mk_tg_bot($1)",
+    "options": {
+     "queryReplacement": "={{ $json.p }}"
+    }
+   },
+   "credentials": {
+    "mySql": {
+     "id": "i87q0Y5OvGorr3dq",
+     "name": "MK MySQL"
+    }
+   }
+  },
+  {
+   "id": "c4f8e2a9-6b1d-4e7a-8f30-2d9b5a7e1c63",
+   "name": "Ответ бота",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    720,
+    0
+   ],
+   "parameters": {
+    "jsCode": "// Ответ процедуры mk_tg_bot (одна строка body) + ответы из «Разбора» → опросчику {actions, more}.\n// Напоминания: body.due = [{chat, streak}]. Если база не ответила — отдаём только ответы на сообщения.\nconst APP = 'https://volpen.ru/app/?tg=1';\nconst prev = $('Разбор').first().json;\nfunction find(x) {\n  if (!x || typeof x !== 'object') return null;\n  if (x.body !== undefined) return x;\n  for (const v of Array.isArray(x) ? x : Object.values(x)) { const r = find(v); if (r) return r; }\n  return null;\n}\nlet body = null;\nfor (const it of $input.all()) { const r = find(it.json); if (r) { body = r.body; break; } }\nif (typeof body === 'string') { try { body = JSON.parse(body); } catch (e) { body = null; } }\nconst acts = (prev.acts || []).slice();\nconst plural = (n, f) => { const a = n % 10, b = n % 100; return f[a === 1 && b !== 11 ? 0 : a >= 2 && a <= 4 && (b < 10 || b >= 20) ? 1 : 2]; };\n// Три спокойных варианта по очереди (по дню года) — чтобы не одно и то же каждый день\nconst TEXTS = [\n  '🎴 <b>Карта дня готова.</b>\\nНайдите минутку для себя: перетасуйте колоду и посмотрите, что выпадет сегодня.',\n  '✨ <b>Сегодняшняя карта ещё не открыта.</b>\\nПодумайте, что для вас сейчас важно, — и остановите колоду, когда почувствуете момент.',\n  '🌿 <b>Минутка для себя?</b>\\nКарта дня ждёт: короткая мысль и маленькое действие на сегодня.'\n];\nconst now = new Date();\nconst doy = Math.floor((now - new Date(now.getFullYear(), 0, 0)) / 864e5);\nconst due = body && Array.isArray(body.due) ? body.due : [];\nfor (const d of due) {\n  const s = Number(d.streak) || 0;\n  const text = TEXTS[doy % TEXTS.length] + (s >= 2 ? '\\n\\nВы с картой дня ' + s + ' ' + plural(s, ['день', 'дня', 'дней']) + ' подряд — сегодня серия может продолжиться.' : '');\n  acts.push({ method: 'sendMessage', params: { chat_id: d.chat, text, parse_mode: 'HTML', disable_notification: false,\n    link_preview_options: { is_disabled: true },\n    reply_markup: { inline_keyboard: [[{ text: '🎴 Играть', web_app: { url: APP } }], [{ text: '🔕 Не напоминать', callback_data: 'remind_off' }]] } } });\n}\nreturn [{ json: { status: prev.status || 200, body: { actions: acts, more: !!(body && body.more) } } }];\n"
+   }
+  },
+  {
+   "id": "3de178c6-7671-474a-81e2-89715a5ef67e",
+   "name": "Отдать опросчику",
+   "type": "n8n-nodes-base.respondToWebhook",
+   "typeVersion": 1.5,
+   "position": [
+    960,
+    0
+   ],
+   "parameters": {
+    "respondWith": "json",
+    "responseBody": "={{ JSON.stringify($json.body) }}",
+    "options": {
+     "responseCode": "={{ $json.status }}"
+    }
+   }
+  }
+ ],
+ "connections": {
+  "Вебхук mk/tg": {
+   "main": [
+    [
+     {
+      "node": "Разбор",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Разбор": {
+   "main": [
+    [
+     {
+      "node": "CALL mk_tg_bot",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "CALL mk_tg_bot": {
+   "main": [
+    [
+     {
+      "node": "Ответ бота",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Ответ бота": {
+   "main": [
+    [
+     {
+      "node": "Отдать опросчику",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ },
+ "settings": {
+  "executionOrder": "v1",
+  "saveDataSuccessExecution": "none",
+  "saveDataErrorExecution": "all",
+  "saveManualExecutions": true,
+  "saveExecutionProgress": false,
+  "timezone": "Europe/Moscow"
+ }
+}

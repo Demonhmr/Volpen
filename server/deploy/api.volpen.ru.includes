@@ -1,0 +1,17 @@
+# «Волпень» — API: наружу только вебхуки n8n (редактор n8n — через SSH-туннель на 127.0.0.1:5678).
+location ^~ /webhook/ {
+    proxy_pass http://127.0.0.1:5678;
+    proxy_http_version 1.1;
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    # перезаписываем, а не дописываем: IP клиента нужен для лимитов, подделать его нельзя
+    proxy_set_header X-Forwarded-For $remote_addr;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_read_timeout 60s;
+    client_max_body_size 1m;
+}
+
+# бот Telegram: обновления приносит опросчик volpen-tg-poller локально (127.0.0.1:5678) — снаружи этот путь закрыт
+location = /webhook/mk/tg { return 404; }
+
+location = /index.php { return 404; }

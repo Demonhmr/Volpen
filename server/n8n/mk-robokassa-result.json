@@ -1,0 +1,176 @@
+{
+ "name": "MK · Robokassa Result",
+ "nodes": [
+  {
+   "id": "6b89fef4-51cb-4658-8b79-f923f83781ea",
+   "name": "Вебхук robokassa/result",
+   "type": "n8n-nodes-base.webhook",
+   "typeVersion": 2.1,
+   "position": [
+    0,
+    0
+   ],
+   "webhookId": "9b9f2f2e-4e7a-4b50-9ba2-82818bb16781",
+   "parameters": {
+    "httpMethod": "POST",
+    "path": "mk/robokassa/result",
+    "responseMode": "responseNode",
+    "options": {}
+   }
+  },
+  {
+   "id": "0ae87968-5e07-40fa-9a3c-f704e9186a57",
+   "name": "Поля Robokassa",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    220,
+    0
+   ],
+   "parameters": {
+    "jsCode": "// Robokassa присылает форму (application/x-www-form-urlencoded): OutSum, InvId, SignatureValue, Shp_uid, IsTest, Fee, …\n// Проверка подписи и зачисление — в процедуре mk_rk_result. В БД уходит base64 одной строкой (узел MySQL режет параметры по запятым).\nlet f = $json.body;\nif (!f || typeof f !== 'object' || Array.isArray(f)) f = {};\nif (!f.InvId && $json.query && typeof $json.query === 'object') f = Object.assign({}, $json.query, f);\nconst out = {};\nfor (const [k, v] of Object.entries(f)) if (typeof v === 'string' || typeof v === 'number') out[k] = String(v).slice(0, 500);\nreturn [{ json: { p: Buffer.from(JSON.stringify(out), 'utf8').toString('base64') } }];\n"
+   }
+  },
+  {
+   "id": "d41ba16f-5b8e-4469-b2ff-460f562189f5",
+   "name": "CALL mk_rk_result",
+   "type": "n8n-nodes-base.mySql",
+   "typeVersion": 2.5,
+   "position": [
+    440,
+    0
+   ],
+   "onError": "continueErrorOutput",
+   "alwaysOutputData": false,
+   "credentials": {
+    "mySql": {
+     "id": "i87q0Y5OvGorr3dq",
+     "name": "MK MySQL"
+    }
+   },
+   "parameters": {
+    "operation": "executeQuery",
+    "query": "CALL mk_rk_result($1)",
+    "options": {
+     "queryReplacement": "={{ $json.p }}"
+    }
+   }
+  },
+  {
+   "id": "17c06a7f-1c15-4135-a19a-659a8586e447",
+   "name": "Ответ",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    660,
+    -80
+   ],
+   "parameters": {
+    "jsCode": "// Ответ процедуры mk_rk_result — одна строка {status, body}. Ищем её в любом виде, как её отдал узел MySQL.\nfunction find(x) {\n  if (!x || typeof x !== 'object') return null;\n  if (x.status !== undefined && x.body !== undefined) return x;\n  for (const v of Array.isArray(x) ? x : Object.values(x)) { const r = find(v); if (r) return r; }\n  return null;\n}\nlet row = null;\nfor (const it of $input.all()) { row = find(it.json); if (row) break; }\nif (!row) row = { status: 500, body: 'error' };\nreturn [{ json: { status: Number(row.status) || 500, body: String(row.body) } }];\n"
+   }
+  },
+  {
+   "id": "50acd0bc-d10d-4dd9-91d5-ccb2b8702bfc",
+   "name": "Ответ Robokassa",
+   "type": "n8n-nodes-base.respondToWebhook",
+   "typeVersion": 1.5,
+   "position": [
+    880,
+    -80
+   ],
+   "parameters": {
+    "respondWith": "text",
+    "responseBody": "={{ $json.body }}",
+    "options": {
+     "responseCode": "={{ $json.status }}",
+     "responseHeaders": {
+      "entries": [
+       {
+        "name": "Cache-Control",
+        "value": "no-store"
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "420a7717-453a-4194-ac3c-59dd6bb17c24",
+   "name": "Ошибка БД",
+   "type": "n8n-nodes-base.respondToWebhook",
+   "typeVersion": 1.5,
+   "position": [
+    660,
+    120
+   ],
+   "parameters": {
+    "respondWith": "text",
+    "responseBody": "error",
+    "options": {
+     "responseCode": 500
+    }
+   }
+  }
+ ],
+ "connections": {
+  "Вебхук robokassa/result": {
+   "main": [
+    [
+     {
+      "node": "Поля Robokassa",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Поля Robokassa": {
+   "main": [
+    [
+     {
+      "node": "CALL mk_rk_result",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "CALL mk_rk_result": {
+   "main": [
+    [
+     {
+      "node": "Ответ",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Ошибка БД",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Ответ": {
+   "main": [
+    [
+     {
+      "node": "Ответ Robokassa",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ },
+ "settings": {
+  "executionOrder": "v1",
+  "saveDataSuccessExecution": "none",
+  "saveDataErrorExecution": "all",
+  "saveManualExecutions": true,
+  "saveExecutionProgress": false,
+  "timezone": "Europe/Moscow"
+ }
+}

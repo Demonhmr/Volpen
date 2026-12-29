@@ -1,0 +1,57 @@
+{
+ "name": "MK · Ошибки на почту",
+ "nodes": [
+  {
+   "id": "e1",
+   "name": "Ошибка в сценарии",
+   "type": "n8n-nodes-base.errorTrigger",
+   "typeVersion": 1,
+   "position": [
+    0,
+    0
+   ],
+   "parameters": {}
+  },
+  {
+   "id": "e2",
+   "name": "Письмо владельцу",
+   "type": "n8n-nodes-base.emailSend",
+   "typeVersion": 2.1,
+   "position": [
+    260,
+    0
+   ],
+   "credentials": {
+    "smtp": {
+     "id": "okvgrEU7cSn514yD",
+     "name": "MK SMTP (no-reply@volpen.ru)"
+    }
+   },
+   "parameters": {
+    "fromEmail": "Волпень <no-reply@volpen.ru>",
+    "toEmail": "novak.fml@yandex.ru",
+    "subject": "=Волпень: ошибка в сценарии «{{ $json.workflow.name }}»",
+    "emailFormat": "text",
+    "text": "=Сценарий: {{ $json.workflow.name }}\nУзел: {{ $json.execution.lastNodeExecuted }}\nОшибка: {{ $json.execution.error.message }}\nВремя: {{ $now.setZone('Europe/Moscow').toFormat('dd.MM.yyyy HH:mm') }} (МСК)\nЗапуск №{{ $json.execution.id }} — подробности в редакторе n8n (через SSH-туннель).\n",
+    "options": {}
+   }
+  }
+ ],
+ "connections": {
+  "Ошибка в сценарии": {
+   "main": [
+    [
+     {
+      "node": "Письмо владельцу",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ },
+ "settings": {
+  "executionOrder": "v1",
+  "timezone": "Europe/Moscow"
+ }
+}
